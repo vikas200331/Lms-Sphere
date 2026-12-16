@@ -75,13 +75,6 @@
 
 				<div class="flex flex-wrap items-center gap-2">
 					<Button
-						variant="solid"
-						size="sm"
-						@click="createModal.open = true"
-					>
-						+ {{ __('Create New Repository') }}
-					</Button>
-					<Button
 						variant="subtle"
 						size="sm"
 						:loading="reposResource.loading"
@@ -152,35 +145,17 @@
 					<span class="text-ink-gray-5">{{ __('Linked Repository:') }}</span>
 					<span class="font-semibold ml-1">{{ statusData.linked_repository }}</span>
 				</div>
-				<div class="flex flex-wrap items-center gap-2">
-					<Button
-						variant="subtle"
-						size="sm"
-						:loading="syncingAction === 'pull'"
-						@click="pullFromGitHub"
-					>
-						{{ __('Pull') }}
-					</Button>
-					<Button
-						variant="solid"
-						size="sm"
-						:loading="syncingAction === 'push'"
-						@click="pushToGitHub"
-					>
-						{{ __('Push') }}
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						:loading="linkingRepo === '__unlink__'"
-						@click="unlinkRepository"
-					>
-						{{ __('Unlink') }}
-					</Button>
-				</div>
+				<Button
+					variant="outline"
+					size="sm"
+					:loading="linkingRepo === '__unlink__'"
+					@click="unlinkRepository"
+				>
+					{{ __('Unlink') }}
+				</Button>
 			</div>
 
-			<div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+			<div v-if="repositories.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<div
 					v-for="repo in repositories"
 					:key="repo.id"
@@ -352,6 +327,17 @@ const connecting = ref(false)
 const disconnecting = ref(false)
 const linkingRepo = ref(null)
 const syncingAction = ref(null)
+const branches = ref([])
+const branchesLoading = ref(false)
+const selectedBranch = ref('main')
+const targetWorkspace = ref('')
+const currentFolderPath = ref('')
+const selectedFolderPath = ref('')
+const folders = ref([])
+const foldersLoading = ref(false)
+const folderSegments = computed(() =>
+	currentFolderPath.value ? currentFolderPath.value.split('/').filter(Boolean) : []
+)
 
 const statusResource = createResource({
 	url: 'lms.lms.github_api.get_github_status',
@@ -365,6 +351,13 @@ const statusResource = createResource({
 	onSuccess(data) {
 		if (data?.enabled && data?.connected) {
 			reposResource.fetch()
+		}
+		if (data?.linked_repository) {
+			fetchBranches(data.linked_repository)
+			browseFolder('')
+		}
+		if (!targetWorkspace.value) {
+			targetWorkspace.value = courseName.value || batchName.value || ''
 		}
 	},
 })
@@ -517,14 +510,32 @@ const unlinkRepository = async () => {
 	}
 }
 
+const fetchBranches = async (repoFullName) => {
+	if (!repoFullName) return
+	branchesLoading.value = true
+	try {
+		const res = await call('lms.ide_integration.api.github_workspace.list_github_branches', {
+			repo_full_name: repoFullName,
+		})
+		branches.value = Array.isArray(res) ? res : []
+		if (branches.value.length && !branches.value.includes(selectedBranch.value)) {
+			selectedBranch.value = branches.value[0]
+		}
+	} catch (err) {
+		console.error('Failed to fetch branches:', err)
+	} finally {
+		branchesLoading.value = false
+	}
+}
+
 const pullFromGitHub = async () => {
 	if (!statusData.value?.linked_repository) return
 	syncingAction.value = 'pull'
 	try {
 		await call('lms.ide_integration.api.github_workspace.pull_github_to_workspace', {
-			workspace_name: courseName.value || batchName.value,
+			workspace_name: targetWorkspace.value || courseName.value || batchName.value,
 			repo_full_name: statusData.value.linked_repository,
-			branch: 'main',
+			branch: selectedBranch.value || 'main',
 		})
 	} catch (err) {
 		console.error('Failed to pull from GitHub:', err)
@@ -533,21 +544,163 @@ const pullFromGitHub = async () => {
 	}
 }
 
-const pushToGitHub = async () => {
+const openPushModal = async () => {
 	if (!statusData.value?.linked_repository) return
-	const commitMessage = window.prompt(__('Enter commit message:'), 'Update from Izensphere LMS')
+	const commitMessage = window.prompt(
+		__('Push to {0} ({1})\nEnter commit message:', [
+			statusData.value.linked_repository,
+			selectedBranch.value || 'main',
+		]),
+		'Update from Izensphere LMS'
+	)
 	if (!commitMessage) return
 	syncingAction.value = 'push'
 	try {
 		await call('lms.ide_integration.api.github_workspace.push_workspace_to_github', {
-			workspace_name: courseName.value || batchName.value,
+			workspace_name: targetWorkspace.value || courseName.value || batchName.value,
 			commit_message: commitMessage,
-			branch: 'main',
+			branch: selectedBranch.value || 'main',
 		})
 	} catch (err) {
 		console.error('Failed to push to GitHub:', err)
 	} finally {
 		syncingAction.value = null
+	}
+}
+
+const browseFolder = async (path = '') => {
+	if (!statusData.value?.linked_repository) return
+	currentFolderPath.value = path
+	foldersLoading.value = true
+	try {
+		const res = await call('lms.lms.github_api.get_github_repo_tree', {
+			repo_full_name: statusData.value.linked_repository,
+			branch: selectedBranch.value || 'main',
+			path,
+		})
+		folders.value = res?.folders || []
+	} catch (err) {
+		console.error('Failed to browse folders:', err)
+		folders.value = []
+	} finally {
+		foldersLoading.value = false
+	}
+}
+
+const openBranchModal = async () => {
+	if (!statusData.value?.linked_repository) return
+	const newBranch = window.prompt(__('Enter new branch name (from {0}):', [selectedBranch.value || 'main']))
+	if (!newBranch) return
+	try {
+		await call('lms.lms.github_api.create_github_branch', {
+			repo_full_name: statusData.value.linked_repository,
+			branch_name: newBranch,
+			base_branch: selectedBranch.value || 'main',
+		})
+		await fetchBranches(statusData.value.linked_repository)
+		selectedBranch.value = newBranch
+		await browseFolder('')
+	} catch (err) {
+		console.error('Failed to create branch:', err)
+	}
+}
+
+const openInIDEWorkspace = async () => {
+	if (!statusData.value?.linked_repository) return
+	syncingAction.value = 'ide'
+	try {
+		await call('lms.lms.github_api.connect_repo_to_ide_workspace', {
+			repo_full_name: statusData.value.linked_repository,
+			branch: selectedBranch.value || 'main',
+			folder: selectedFolderPath.value || '',
+			course: courseName.value,
+			batch: batchName.value,
+		})
+	} catch (err) {
+		console.error('Failed to open in IDE Workspace:', err)
+	} finally {
+		syncingAction.value = null
+	}
+}
+const localFolderInput = ref(null)
+const uploadingLocalFolder = ref(false)
+const selectedProjectLabel = ref('')
+const projectStats = ref({ files: 0, folders: 0 })
+
+const selectIDEWorkspaceFolder = async () => {
+	const wsName = targetWorkspace.value || courseName.value || batchName.value
+	if (!wsName) return
+	try {
+		const res = await call('lms.ide_integration.api.workspace.list_workspace_tree', {
+			workspace_name: wsName,
+		})
+		const entries = res?.entries || res?.files || []
+		const dirs = new Set()
+		let fileCount = 0
+		for (const e of entries) {
+			if (e.is_dir || e.type === 'dir') {
+				dirs.add(e.path || e.name)
+			} else {
+				fileCount++
+			}
+		}
+		selectedProjectLabel.value = wsName
+		projectStats.value = { files: fileCount, folders: dirs.size }
+	} catch (err) {
+		console.error('Failed to load IDE Workspace folder:', err)
+	}
+}
+
+const handleLocalFolderUpload = async (event) => {
+	const fileList = Array.from(event.target?.files || [])
+	if (!fileList.length) return
+	const wsName = targetWorkspace.value || courseName.value || batchName.value
+	if (!wsName) return
+
+	uploadingLocalFolder.value = true
+	const rootFolder = (fileList[0].webkitRelativePath || fileList[0].name).split('/')[0]
+	const folderSet = new Set()
+	let uploadedCount = 0
+
+	try {
+		const chunkSize = 15
+		for (let i = 0; i < fileList.length; i += chunkSize) {
+			const chunk = fileList.slice(i, i + chunkSize)
+			const payload = await Promise.all(
+				chunk.map(
+					(file) =>
+						new Promise((resolve) => {
+							const relPath = file.webkitRelativePath || file.name
+							const parts = relPath.split('/')
+							if (parts.length > 1) folderSet.add(parts.slice(0, -1).join('/'))
+							const reader = new FileReader()
+							reader.onload = () => {
+								const result = reader.result || ''
+								const base64 = typeof result === 'string' ? result.split(',')[1] || '' : ''
+								resolve({ path: relPath, content: base64, is_binary: true })
+							}
+							reader.onerror = () => resolve(null)
+							reader.readAsDataURL(file)
+						})
+				)
+			)
+			const validFiles = payload.filter(Boolean)
+			if (!validFiles.length) continue
+
+			const res = await call('lms.ide_integration.api.workspace.upload_workspace_files', {
+				workspace_name: wsName,
+				files_json: JSON.stringify(validFiles),
+				conflict_mode: 'merge',
+			})
+			uploadedCount += res?.uploaded?.length || 0
+		}
+		selectedProjectLabel.value = rootFolder
+		projectStats.value = { files: uploadedCount, folders: folderSet.size }
+	} catch (err) {
+		console.error('Failed to upload local folder:', err)
+	} finally {
+		uploadingLocalFolder.value = false
+		if (event.target) event.target.value = ''
 	}
 }
 </script>

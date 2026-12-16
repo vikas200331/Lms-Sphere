@@ -383,6 +383,134 @@ def unlink_github_repository(course: str | None = None, batch: str | None = None
 
 
 @frappe.whitelist()
+def get_github_repo_tree(repo_full_name: str, branch: str = "main", path: str = ""):
+	"""Return folders inside a GitHub repository at the given branch and path."""
+	if not repo_full_name or "/" not in repo_full_name:
+		frappe.throw(_("Invalid repository name."))
+
+	user = frappe.session.user
+	if not frappe.db.exists("LMS GitHub Connection", user):
+		frappe.throw(_("Please connect your GitHub account first."), frappe.PermissionError)
+
+	token = frappe.get_doc("LMS GitHub Connection", user).get_password("access_token")
+	if not token:
+		frappe.throw(_("GitHub token expired. Please reconnect."), frappe.PermissionError)
+
+	clean_path = (path or "").strip().strip("/")
+	if ".." in clean_path.split("/"):
+		frappe.throw(_("Invalid folder path."), frappe.PermissionError)
+
+	url = f"{GITHUB_API_BASE}/repos/{repo_full_name}/contents/{clean_path}" if clean_path else f"{GITHUB_API_BASE}/repos/{repo_full_name}/contents"
+	resp = requests.get(
+		url,
+		headers={
+			"Authorization": f"Bearer {token}",
+			"Accept": "application/vnd.github+json",
+		},
+		params={"ref": branch or "main"},
+		timeout=15,
+	)
+	if resp.status_code == 401:
+		frappe.throw(_("GitHub token expired. Please reconnect."), frappe.PermissionError)
+	if resp.status_code == 404:
+		return {"path": clean_path, "folders": []}
+	if resp.status_code != 200:
+		frappe.throw(_("Failed to fetch repository folders from GitHub."))
+
+	items = resp.json()
+	if not isinstance(items, list):
+		return {"path": clean_path, "folders": []}
+
+	folders = [
+		{"name": item.get("name"), "path": item.get("path")}
+		for item in items
+		if item.get("type") == "dir"
+	]
+	folders.sort(key=lambda f: f["name"].lower())
+	return {"path": clean_path, "folders": folders}
+
+
+@frappe.whitelist()
+def create_github_branch(repo_full_name: str, branch_name: str, base_branch: str = "main"):
+	"""Create a new branch in a GitHub repository from a base branch."""
+	import re
+
+	if not repo_full_name or "/" not in repo_full_name:
+		frappe.throw(_("Invalid repository name."))
+
+	branch_name = (branch_name or "").strip()
+	if not branch_name or not re.match(r"^[A-Za-z0-9._/-]+$", branch_name) or ".." in branch_name:
+		frappe.throw(_("Invalid branch name. Use letters, numbers, '.', '_', '-', or '/'."))
+
+	user = frappe.session.user
+	if not frappe.db.exists("LMS GitHub Connection", user):
+		frappe.throw(_("Please connect your GitHub account first."), frappe.PermissionError)
+
+	token = frappe.get_doc("LMS GitHub Connection", user).get_password("access_token")
+	headers = {
+		"Authorization": f"Bearer {token}",
+		"Accept": "application/vnd.github+json",
+	}
+
+	ref_resp = requests.get(
+		f"{GITHUB_API_BASE}/repos/{repo_full_name}/git/ref/heads/{base_branch}",
+		headers=headers,
+		timeout=15,
+	)
+	if ref_resp.status_code != 200:
+		frappe.throw(_("Base branch '{0}' was not found.").format(base_branch))
+
+	base_sha = ref_resp.json().get("object", {}).get("sha")
+	if not base_sha:
+		frappe.throw(_("Could not resolve base branch SHA."))
+
+	create_resp = requests.post(
+		f"{GITHUB_API_BASE}/repos/{repo_full_name}/git/refs",
+		headers=headers,
+		json={"ref": f"refs/heads/{branch_name}", "sha": base_sha},
+		timeout=15,
+	)
+	if create_resp.status_code == 422:
+		frappe.throw(_("Branch '{0}' already exists.").format(branch_name))
+	if create_resp.status_code not in (200, 201):
+		frappe.throw(_("Failed to create branch on GitHub."))
+
+	_log_github_activity(user, f"Created GitHub branch {branch_name} in {repo_full_name} from {base_branch}")
+	return {"branch": branch_name, "base_branch": base_branch}
+
+
+@frappe.whitelist()
+def connect_repo_to_ide_workspace(
+	repo_full_name: str,
+	branch: str = "main",
+	folder: str = "",
+	course: str | None = None,
+	batch: str | None = None,
+):
+	"""Link repository, branch, and folder, and sync into the course/batch IDE workspace."""
+	link_github_repository(repo_full_name=repo_full_name, course=course, batch=batch)
+	workspace_name = course or batch
+	if workspace_name:
+		from lms.ide_integration.api.github_workspace import pull_github_to_workspace
+
+		try:
+			pull_github_to_workspace(
+				workspace_name=workspace_name,
+				repo_full_name=repo_full_name,
+				branch=branch or "main",
+			)
+		except Exception:
+			frappe.log_error("IDE Workspace GitHub Pull Error", frappe.get_traceback())
+
+	return {
+		"repository": repo_full_name,
+		"branch": branch or "main",
+		"folder": (folder or "").strip().strip("/"),
+		"workspace": workspace_name,
+	}
+
+
+@frappe.whitelist()
 def create_github_repository(
 	name: str,
 	description: str = "",
@@ -485,3 +613,86 @@ def create_github_repository(
 		).insert(ignore_permissions=True)
 
 	return result
+
+
+@frappe.whitelist()
+def push_selected_to_github(
+	workspace_name: str,
+	repo_full_name: str,
+	branch: str = "main",
+	selected_paths: str | list = "[]",
+	dest_dir: str = "",
+	commit_message: str = "Update workspace files",
+	conflict_mode: str = "overwrite",
+):
+	"""Push selected workspace files/folders to a GitHub repository and destination directory."""
+	import base64
+	import json
+	import os
+	import requests
+	from lms.ide_integration.services.sync_service import assert_workspace_access, resolve_safe_path
+
+	doc, user = assert_workspace_access(workspace_name)
+	if not frappe.db.exists("LMS GitHub Connection", user):
+		frappe.throw(_("Please connect your GitHub account first."), frappe.PermissionError)
+
+	conn = frappe.get_doc("LMS GitHub Connection", user)
+	token = conn.get_password("access_token")
+	if not token:
+		frappe.throw(_("GitHub access token is missing. Please reconnect GitHub."), frappe.PermissionError)
+
+	paths = json.loads(selected_paths) if isinstance(selected_paths, str) else (selected_paths or [])
+	if not paths:
+		frappe.throw(_("No files or folders selected to push."))
+
+	repo_root = os.path.abspath(doc.repo_path)
+	files_to_push = {}
+	for p in paths:
+		clean_rel, abs_path = resolve_safe_path(repo_root, p)
+		if os.path.isfile(abs_path):
+			files_to_push[clean_rel] = abs_path
+		elif os.path.isdir(abs_path):
+			for root, dirs, fnames in os.walk(abs_path):
+				dirs[:] = [d for d in dirs if d != ".git"]
+				for fn in fnames:
+					full = os.path.join(root, fn)
+					rel = os.path.relpath(full, repo_root).replace(os.sep, "/")
+					files_to_push[rel] = full
+
+	headers = {
+		"Authorization": f"Bearer {token}",
+		"Accept": "application/vnd.github+json",
+	}
+	clean_dest = (dest_dir or "").strip().strip("/")
+	pushed, skipped, failed = [], [], []
+
+	for rel_path, abs_path in files_to_push.items():
+		target_path = f"{clean_dest}/{rel_path}" if clean_dest else rel_path
+		url = f"https://api.github.com/repos/{repo_full_name}/contents/{target_path}"
+		try:
+			get_res = requests.get(url, headers=headers, params={"ref": branch}, timeout=15)
+			existing_sha = get_res.json().get("sha") if get_res.status_code == 200 else None
+			if existing_sha and conflict_mode == "skip":
+				skipped.append(target_path)
+				continue
+
+			with open(abs_path, "rb") as fp:
+				b64_content = base64.b64encode(fp.read()).decode("ascii")
+
+			payload = {
+				"message": commit_message or f"Update {target_path}",
+				"content": b64_content,
+				"branch": branch,
+			}
+			if existing_sha:
+				payload["sha"] = existing_sha
+
+			put_res = requests.put(url, headers=headers, json=payload, timeout=20)
+			if put_res.status_code in (200, 201):
+				pushed.append(target_path)
+			else:
+				failed.append({"path": target_path, "error": put_res.text[:150]})
+		except Exception as exc:
+			failed.append({"path": target_path, "error": str(exc)})
+
+	return {"pushed": pushed, "skipped": skipped, "failed": failed}
