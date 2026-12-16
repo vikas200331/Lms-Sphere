@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-15 05:21:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["template", "assignment_type", "course", "batch", "is_active", "effective_date"],
+ "fields": [
+  {"fieldname": "template", "fieldtype": "Link", "in_list_view": 1, "label": "Template", "options": "LMS Visual Template", "reqd": 1},
+  {"default": "Course", "fieldname": "assignment_type", "fieldtype": "Select", "in_list_view": 1, "label": "Assignment Type", "options": "Batch\nCourse\nInstitution Default", "reqd": 1},
+  {"fieldname": "course", "fieldtype": "Link", "in_list_view": 1, "label": "Course", "options": "LMS Course"},
+  {"fieldname": "batch", "fieldtype": "Link", "in_list_view": 1, "label": "Batch", "options": "LMS Batch"},
+  {"default": "1", "fieldname": "is_active", "fieldtype": "Check", "label": "Is Active"},
+  {"fieldname": "effective_date", "fieldtype": "Date", "label": "Effective Date"}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 05:21:00.000000",
+ "modified_by": "Administrator",
+ "module": "LMS",
+ "name": "LMS Template Assignment",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"create": 1, "delete": 1, "read": 1, "role": "Course Creator", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

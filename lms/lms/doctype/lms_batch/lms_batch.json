@@ -521,6 +521,18 @@
             "label": "Enable e-Lab"
         },
         {
+            "default": "0",
+            "fieldname": "enable_github",
+            "fieldtype": "Check",
+            "label": "Enable GitHub Integration"
+        },
+        {
+            "fieldname": "github_repository",
+            "fieldtype": "Data",
+            "label": "Linked GitHub Repository",
+            "depends_on": "enable_github"
+        },
+        {
             "fieldname": "section_break_wuxt",
             "fieldtype": "Section Break"
         },

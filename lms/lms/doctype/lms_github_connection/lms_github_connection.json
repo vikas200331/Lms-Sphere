@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-12-14 10:15:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "github_username",
+  "github_id",
+  "avatar_url",
+  "profile_url",
+  "access_token",
+  "scope",
+  "connected_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "github_username",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "GitHub Username"
+  },
+  {
+   "fieldname": "github_id",
+   "fieldtype": "Data",
+   "label": "GitHub ID"
+  },
+  {
+   "fieldname": "avatar_url",
+   "fieldtype": "Data",
+   "label": "Avatar URL"
+  },
+  {
+   "fieldname": "profile_url",
+   "fieldtype": "Data",
+   "label": "Profile URL"
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token"
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Data",
+   "label": "Scope"
+  },
+  {
+   "fieldname": "connected_on",
+   "fieldtype": "Datetime",
+   "label": "Connected On"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-14 10:15:00.000000",
+ "modified_by": "Administrator",
+ "module": "LMS",
+ "name": "LMS GitHub Connection",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

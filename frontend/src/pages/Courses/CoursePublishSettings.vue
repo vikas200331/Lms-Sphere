@@ -256,6 +256,16 @@
 						/>
 					</template>
 				</template>
+				<div class="border-t -mx-5" />
+				<BooleanSwitch
+					size="sm"
+					v-model="doc.enable_github"
+					:label="__('Enable GitHub Integration')"
+					:description="
+						__('Allow teachers and students to connect GitHub and link repositories to this course.')
+					"
+					@update:modelValue="markDirty()"
+				/>
 
 				<div
 					v-if="doc?.enable_certification || doc?.paid_certificate"

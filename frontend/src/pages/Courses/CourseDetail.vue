@@ -394,6 +394,7 @@ import type { DetailTab } from '@/components/Layouts/TabbedDetailPage.vue'
 import CourseOverview from '@/pages/Courses/CourseOverview.vue'
 import CourseELabTab from '@/components/ELab/CourseELabTab.vue'
 import IDEWorkspace from '@/pages/IDE/IDEWorkspace.vue'
+import GitHubDashboard from '@/components/GitHub/GitHubDashboard.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import CourseDashboard from '@/pages/Courses/CourseDashboard.vue'
 import CourseEditor from '@/pages/Courses/CourseEditor.vue'
@@ -655,6 +656,13 @@ const tabs = computed<DetailTab[]>(() => [
 		component: markRaw(IDEWorkspace),
 		icon: 'lucide-terminal',
 		when: Boolean(labAccess.data?.enable_elab && labAccess.data?.enable_ide),
+	},
+	{
+		key: 'github',
+		label: __('GitHub'),
+		component: markRaw(GitHubDashboard),
+		icon: 'lucide-github',
+		when: Boolean(course.data?.enable_github),
 	},
 ])
 

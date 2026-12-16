@@ -1,0 +1,103 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-14 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "workspace",
+  "file_path",
+  "is_folder",
+  "content_hash",
+  "size",
+  "version",
+  "sync_status",
+  "last_modified_by",
+  "last_synced_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Workspace",
+   "options": "IDE Workspace",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "file_path",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "File Path",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_folder",
+   "fieldtype": "Check",
+   "label": "Is Folder"
+  },
+  {
+   "fieldname": "content_hash",
+   "fieldtype": "Data",
+   "label": "Content Hash"
+  },
+  {
+   "default": "0",
+   "fieldname": "size",
+   "fieldtype": "Int",
+   "label": "Size"
+  },
+  {
+   "default": "1",
+   "fieldname": "version",
+   "fieldtype": "Int",
+   "label": "Version"
+  },
+  {
+   "default": "Synced",
+   "fieldname": "sync_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Sync Status",
+   "options": "Synced\nModified in LMS\nModified in VS Code\nConflict"
+  },
+  {
+   "default": "LMS",
+   "fieldname": "last_modified_by",
+   "fieldtype": "Select",
+   "label": "Last Modified By",
+   "options": "LMS\nVS Code"
+  },
+  {
+   "fieldname": "last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Last Synced At"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-14 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "IDE Integration",
+ "name": "IDE Workspace File",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

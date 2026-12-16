@@ -143,6 +143,12 @@
 								]"
 								variant="outline"
 							/>
+							<BooleanSwitch
+								size="sm"
+								v-model="batchDetail.doc.enable_github"
+								:label="__('Enable GitHub Integration')"
+								:description="__('Allow teachers and students to connect GitHub and link repositories to this batch.')"
+							/>
 							<template v-if="batchDetail.doc.lab_config_mode === 'Customize Batch Settings'">
 								<BooleanSwitch
 									size="sm"

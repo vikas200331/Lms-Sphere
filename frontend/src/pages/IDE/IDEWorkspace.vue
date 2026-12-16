@@ -183,10 +183,14 @@
 				</div>
 
 				<div v-else class="rounded-lg border bg-surface-gray-1 p-4 space-y-2 text-sm text-ink-gray-7">
-					<p>{{ __('Connect your IDE in 2 simple steps. Install the Izensphere Connector to continue.') }}</p>
+					<p class="font-medium text-ink-gray-9">{{ __('Connect your IDE in 2 simple steps:') }}</p>
+					<ol class="list-decimal list-inside space-y-1 text-xs text-ink-gray-6">
+						<li>{{ __('Download the .vsix and install it in VS Code (Extensions (Ctrl+Shift+X) → ... → Install from VSIX...).') }}</li>
+						<li>{{ __('Click Connect Account.') }}</li>
+					</ol>
 					<div class="flex flex-wrap gap-2 pt-2">
-						<Button size="sm" variant="outline" @click="copyInstallCommand">
-							{{ __('Install Connector') }}
+						<Button size="sm" variant="outline" @click="downloadConnector">
+							{{ __('Download Extension (.vsix)') }}
 						</Button>
 						<Button size="sm" variant="solid" @click="launchExternalIDE(launchModal.environment)">
 							{{ __('Connect Account') }}
@@ -220,10 +224,14 @@ const launchModal = ref({
 	error: '',
 })
 
-async function copyInstallCommand() {
-	const cmd = 'python3 /apps/frappe-bench/apps/lms/lms/ide_integration/launcher/izensphere_connector.py --install'
-	await navigator.clipboard?.writeText(cmd).catch(() => {})
-	toast.success(__('Connector install command copied. Run it once in your terminal.'))
+function downloadConnector() {
+	const link = document.createElement('a')
+	link.href = '/assets/lms/izensphere-ide-connector-1.0.0.vsix'
+	link.download = 'izensphere-ide-connector-1.0.0.vsix'
+	document.body.appendChild(link)
+	link.click()
+	document.body.removeChild(link)
+	toast.success(__('Downloading Izensphere IDE Connector (.vsix)...'))
 }
 
 async function launchExternalIDE(environment) {

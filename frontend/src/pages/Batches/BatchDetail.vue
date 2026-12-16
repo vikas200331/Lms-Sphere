@@ -237,6 +237,7 @@ import AdminBatchDashboard from '@/pages/Batches/components/AdminBatchDashboard.
 import StudentBatchDashboard from '@/pages/Batches/components/BatchDashboard.vue'
 import BatchOverview from '@/pages/Batches/BatchOverview.vue'
 import BatchELabTab from '@/components/ELab/BatchELabTab.vue'
+import GitHubDashboard from '@/components/GitHub/GitHubDashboard.vue'
 import LiveClass from '@/pages/Batches/components/LiveClass.vue'
 import dayjs from 'dayjs'
 import Announcements from '@/pages/Batches/components/Announcements.vue'
@@ -356,6 +357,13 @@ const tabs = computed(() => {
 			component: markRaw(BatchELabTab),
 			icon: 'lucide-code-2',
 			when: enrolled && Boolean(batch.data?.has_elab || batch.data?.enable_elab),
+		},
+		{
+			key: 'github',
+			label: __('GitHub'),
+			component: markRaw(GitHubDashboard),
+			icon: 'lucide-github',
+			when: (enrolled || isAdmin.value) && Boolean(batch.data?.enable_github),
 		},
 		{
 			key: 'settings',

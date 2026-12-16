@@ -80,6 +80,7 @@ declare module 'vue' {
     FeedbackModal: typeof import('./src/components/Modals/FeedbackModal.vue')['default']
     FormShell: typeof import('./src/components/FormShell.vue')['default']
     FrappeCloudIcon: typeof import('./src/components/Icons/FrappeCloudIcon.vue')['default']
+    GitHubDashboard: typeof import('./src/components/GitHub/GitHubDashboard.vue')['default']
     GoogleMeetAccountForm: typeof import('./src/components/Settings/GoogleMeetAccountForm.vue')['default']
     GoogleMeetSettings: typeof import('./src/components/Settings/GoogleMeetSettings.vue')['default']
     HeaderButton: typeof import('./src/components/HeaderButton.vue')['default']

@@ -190,6 +190,7 @@ const updateCourseData = (): void => {
 		'featured',
 		'enable_certification',
 		'paid_certificate',
+		'enable_github',
 	]
 	for (const key of checkboxes) {
 		;(doc as Record<string, unknown>)[key] = doc[key] ? true : false
