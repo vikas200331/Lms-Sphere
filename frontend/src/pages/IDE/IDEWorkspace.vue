@@ -375,7 +375,7 @@
 		<!-- Explorer Context Menu -->
 		<div
 			v-if="contextMenu.open"
-			class="fixed z-50 min-w-[160px] rounded-md border border-gray-200 bg-white dark:bg-gray-900 py-1 shadow-lg text-xs text-gray-800 dark:text-gray-100"
+			class="fixed z-50 w-48 max-h-[70vh] overflow-y-auto rounded-md border border-gray-200 bg-white dark:bg-gray-900 py-1 shadow-lg text-xs text-gray-800 dark:text-gray-100"
 			:style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }"
 			@click.stop
 		>
@@ -396,7 +396,7 @@
 				<button type="button" class="w-full px-3 py-1.5 text-left hover:bg-surface-gray-1" @click="handleContextAction('upload_folder')">{{ __('Upload Folder') }}</button>
 				<button type="button" class="w-full px-3 py-1.5 text-left hover:bg-surface-gray-1" @click="handleContextAction('download_folder')">{{ __('Download Folder (ZIP)') }}</button>
 				<button type="button" class="w-full px-3 py-1.5 text-left hover:bg-surface-gray-1" @click="handleContextAction('rename')">{{ __('Rename') }}</button>
-				<button type="button" class="w-full px-3 py-1.5 text-left hover:bg-surface-gray-1" @click="refreshWorkspaceTree">{{ __('Refresh') }}</button>
+				<button type="button" class="w-full px-3 py-1.5 text-left hover:bg-surface-gray-1" @click="handleContextAction('refresh')">{{ __('Refresh') }}</button>
 				<button type="button" class="w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50" @click="handleContextAction('delete')">{{ __('Delete') }}</button>
 			</template>
 		</div>
@@ -1183,10 +1183,14 @@ async function openWorkspaceFile(node) {
 }
 
 function openContextMenu({ event, node }) {
+	const menuWidth = 200
+	const menuHeight = node?.type === 'folder' ? 280 : 180
+	const x = Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth))
+	const y = Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight))
 	contextMenu.value = {
 		open: true,
-		x: event.clientX,
-		y: event.clientY,
+		x,
+		y,
 		node,
 	}
 }
@@ -1212,6 +1216,8 @@ async function handleContextAction(action) {
 		folderInput.value?.click()
 	} else if (action === 'download_folder') {
 		await downloadWorkspaceFolder(node.path)
+	} else if (action === 'refresh') {
+		await refreshWorkspaceTree()
 	} else if (action === 'copy_path') {
 		navigator.clipboard?.writeText(node.path)
 		toast.success(__('Copied path: {0}', [node.path]))
