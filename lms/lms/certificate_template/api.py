@@ -52,15 +52,6 @@ def download_pdf(
 	)
 
 
-def set_original_pdf_generator():
-	"""before_request hook: route original-certificate Print Formats to pdf_generator_hook."""
-	if frappe.local.request and "download_pdf" in (frappe.local.request.path or ""):
-		pf_name = frappe.local.form_dict.get("format")
-		if pf_name and pf_name != "Standard" and frappe.db.exists("Print Format", pf_name):
-			if frappe.db.get_value("Print Format", pf_name, "is_original_certificate_template"):
-				frappe.local.form_dict.pdf_generator = "original_pdf"
-
-
 def pdf_generator_hook(print_format=None, html=None, options=None, output=None, pdf_generator=None):
 	"""Frappe pdf_generator hook: render original-PDF-based Print Formats."""
 	pf_name = print_format or frappe.local.form_dict.get("format")
