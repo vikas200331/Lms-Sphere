@@ -44,7 +44,7 @@ web_include_js = []
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {"Print Format": "public/js/print_format_certificate.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -82,7 +82,13 @@ setup_wizard_complete = "lms.demo.demo_data.create_demo_data"
 after_migrate = [
 	"lms.sqlite.build_index_in_background",
 	"lms.lms.doctype.lms_payment.lms_payment.add_unique_payment_id_constraint",
+	"lms.lms.certificate_template.custom_fields.create_print_format_custom_fields",
 ]
+
+pdf_generator = ["lms.lms.certificate_template.api.pdf_generator_hook"]
+override_whitelisted_methods = {
+	"frappe.utils.print_format.download_pdf": "lms.lms.certificate_template.api.download_pdf"
+}
 
 # Desk Notifications
 # ------------------
