@@ -3,11 +3,11 @@ import frappe
 from . import __version__ as app_version
 
 app_name = "frappe_lms"
-app_title = "LMS-Sphere"
+app_title = "LMS Sphere"
 app_publisher = "Frappe"
 app_description = "Open Source Learning Management System built with Frappe Framework"
 app_icon_url = "/assets/lms/frontend/learning.svg"
-app_icon_title = "LMS-Sphere"
+app_icon_title = "LMS Sphere"
 app_icon_route = "/lms"
 app_color = "grey"
 app_email = "jannat@frappe.io"
