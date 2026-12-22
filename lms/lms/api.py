@@ -491,7 +491,7 @@ def get_branding():
 			settings.update({field: value})
 
 	# Izen Learning specific branding: preserve "Izen Academy" for LMS while main portal uses "Izensphere Stay and Dine"
-	settings.app_name = "Izen Academy"
+	settings.app_name = "LMS Sphere"
 
 	return settings
 
